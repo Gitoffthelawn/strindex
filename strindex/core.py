@@ -17,7 +17,7 @@ def append_to_stem(filepath: Path, suffix: str) -> Path:
 
 def create(
 	binary_filepath: str | Path,
-	strindex_filepath: str | Path | None,
+	output_strindex_path: str | Path | None,
 	settings: StrindexSettings
 ) -> str:
 	"""
@@ -28,25 +28,25 @@ def create(
 	Progress.init_global_instance(4)
 
 	binary_filepath = Path(binary_filepath)
-	strindex_filepath = (
+	output_strindex_path = (
 		append_to_name(binary_filepath, "_strindex.txt")
-		if strindex_filepath is None
-		else Path(strindex_filepath)
+		if output_strindex_path is None
+		else Path(output_strindex_path)
 	)
 
 	data = FileBuffer.read(binary_filepath)
 
 	strindex = ModuleWrapper.detect_from_data(data).create(data, settings)
 
-	strindex.write(strindex_filepath)
+	strindex.write(output_strindex_path)
 
-	return Print.success(f"Successfully created strindex file at\n{strindex_filepath}")
+	return Print.success(f"Successfully created strindex file at\n{output_strindex_path}")
 
 
 def patch(
 	binary_filepath: str | Path,
 	strindex_filepath: str | Path,
-	binary_patched_filepath: str | Path | None
+	output_binary_filepath: str | Path | None
 ) -> str:
 	"""
 	Patch a binary file using a strindex, or, in other words,
@@ -71,19 +71,21 @@ def patch(
 
 	data = ModuleWrapper.detect_from_data(data).patch(data, strindex)
 
-	if binary_patched_filepath is None:
+	if output_binary_filepath is None:
 		backup_filepath = backup_filepath if backup_filepath.exists() else binary_filepath
 		backup_filepath.replace(append_to_name(binary_filepath, data.hash_backup_suffix))
-		binary_patched_filepath = binary_filepath
+		output_binary_filepath = binary_filepath
 	else:
-		binary_patched_filepath = Path(binary_patched_filepath)
+		output_binary_filepath = Path(output_binary_filepath)
 
-	data.write(binary_patched_filepath)
+	data.write(output_binary_filepath)
 
 	return Print.success("File was patched successfully.")
 
 
-def unpatch(binary_filepath: str | Path) -> str:
+def unpatch(
+	binary_filepath: str | Path
+) -> str:
 	"""
 	Unpatch a binary file that was patched with a strindex,
 	using the backup file that's created by default.
@@ -106,7 +108,7 @@ def unpatch(binary_filepath: str | Path) -> str:
 def update(
 	binary_filepath: str | Path,
 	strindex_filepath: str | Path,
-	strindex_updated_filepath: str | Path | None,
+	output_strindex_filepath: str | Path | None,
 	convert_type: Strindex.Type | None = None
 ) -> str:
 	"""
@@ -118,10 +120,10 @@ def update(
 
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = Path(strindex_filepath)
-	strindex_updated_filepath = (
+	output_strindex_filepath = (
 		append_to_stem(strindex_filepath, "_updated")
-		if strindex_updated_filepath is None
-		else Path(strindex_updated_filepath)
+		if output_strindex_filepath is None
+		else Path(output_strindex_filepath)
 	)
 
 	data = FileBuffer.read(binary_filepath)
@@ -169,12 +171,15 @@ def update(
 
 	Progress.global_instance()
 
-	strindex.write(strindex_updated_filepath)
+	strindex.write(output_strindex_filepath)
 
-	return Print.success(f"Created updated strindex at\n{strindex_updated_filepath}")
+	return Print.success(f"Created updated strindex at\n{output_strindex_filepath}")
 
 
-def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
+def infer(
+	binary_filepath: str | Path,
+	strindex_filepath: str | Path
+) -> str:
 	"""
 	Infer the most suitable values for
 	"prefix_bytes", "suffix_bytes" and "range"
@@ -244,7 +249,10 @@ def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 	return Print.info(infer_output)
 
 
-def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path | None) -> str: # noqa: A001
+def filter( # noqa: A001
+	strindex_filepath: str | Path,
+	output_strindex_filepath: str | Path | None
+) -> str:
 	"""
 	Filter a strindex by detected language, wordlist or length.
 	Those can be specified in the strindex settings.
@@ -253,10 +261,10 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 	Progress.init_global_instance(4)
 
 	strindex_filepath = Path(strindex_filepath)
-	strindex_filtered_filepath = (
+	output_strindex_filepath = (
 		append_to_stem(strindex_filepath, "_filtered")
-		if strindex_filtered_filepath is None
-		else Path(strindex_filtered_filepath)
+		if output_strindex_filepath is None
+		else Path(output_strindex_filepath)
 	)
 
 	strindex = Strindex.read(strindex_filepath)
@@ -297,18 +305,18 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 
 	Progress.global_instance()
 
-	strindex.write(strindex_filtered_filepath)
+	strindex.write(output_strindex_filepath)
 
 	return Print.success(
 		f"Created strindex file with {len(strindex)} strings out of {initial_count} at\n"
-		f"{strindex_filtered_filepath}"
+		f"{output_strindex_filepath}"
 	)
 
 
 def diff(
 	strindex_1_filepath: str | Path,
 	strindex_2_filepath: str | Path,
-	strindex_diff_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None
 ) -> str:
 	"""
 	Subtract (remove) the entries of the first strindex file
@@ -319,10 +327,10 @@ def diff(
 
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
-	strindex_diff_filepath = (
+	output_strindex_filepath = (
 		append_to_stem(strindex_1_filepath, "_diff")
-		if strindex_diff_filepath is None
-		else Path(strindex_diff_filepath)
+		if output_strindex_filepath is None
+		else Path(output_strindex_filepath)
 	)
 
 	strindex_1 = Strindex.read(strindex_1_filepath)
@@ -330,18 +338,18 @@ def diff(
 
 	strindex_diff = strindex_1 - strindex_2
 
-	strindex_diff.write(strindex_diff_filepath)
+	strindex_diff.write(output_strindex_filepath)
 
 	return Print.success(
 		f"Created diff strindex file with {len(strindex_diff)} strings out of {len(strindex_1)} at\n"
-		f"{strindex_diff_filepath}"
+		f"{output_strindex_filepath}"
 	)
 
 
 def merge(
 	strindex_1_filepath: str | Path,
 	strindex_2_filepath: str | Path,
-	strindex_merged_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None
 ) -> str:
 	"""
 	Merge the first strindex file *into* the second one,
@@ -353,10 +361,10 @@ def merge(
 
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
-	strindex_merged_filepath = (
+	output_strindex_filepath = (
 		append_to_stem(strindex_2_filepath, "_merged")
-		if strindex_merged_filepath is None
-		else Path(strindex_merged_filepath)
+		if output_strindex_filepath is None
+		else Path(output_strindex_filepath)
 	)
 
 	strindex_1 = Strindex.read(strindex_1_filepath)
@@ -366,24 +374,27 @@ def merge(
 
 	merged_entries = sum(1 for i in range(len(strindex_2)) if strindex_2.strings[i] != strindex_merged.strings[i])
 
-	strindex_merged.write(strindex_merged_filepath)
+	strindex_merged.write(output_strindex_filepath)
 
 	return Print.success(
 		f"Created merged strindex file with {merged_entries} entries merged out of {len(strindex_1)} at\n"
-		f"{strindex_merged_filepath}"
+		f"{output_strindex_filepath}"
 	)
 
 
-def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str | Path | None) -> str:
+def spellcheck(
+	strindex_filepath: str | Path,
+	output_strindex_filepath: str | Path | None
+) -> str:
 	"""
 	Spellcheck a strindex, and write the results to a file.
 	The target language can be specified in the strindex settings.
 	"""
 	strindex_filepath = Path(strindex_filepath)
-	strindex_spellcheck_filepath = (
+	output_strindex_filepath = (
 		append_to_stem(strindex_filepath, "_spellcheck")
-		if strindex_spellcheck_filepath is None
-		else Path(strindex_spellcheck_filepath)
+		if output_strindex_filepath is None
+		else Path(output_strindex_filepath)
 	)
 
 	try:
@@ -405,13 +416,13 @@ def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str 
 
 	Progress.init_global_instance(len(strindex), 1)
 
-	with strindex_spellcheck_filepath.open("w", encoding="utf-8", newline="\n") as f:
+	with output_strindex_filepath.open("w", encoding="utf-8", newline="\n") as f:
 		for string in strindex.strings:
 			Progress.global_instance()
 			string_clean = strindex.settings.clean_string(string)
 			f.writelines("\n".join(str(error).split("\n")[-3:]) + "\n" for error in lang.check(string_clean))
 
-	return Print.success(f"Created spellcheck file at\n{strindex_spellcheck_filepath}")
+	return Print.success(f"Created spellcheck file at\n{output_strindex_filepath}")
 
 
 def gui():
