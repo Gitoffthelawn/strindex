@@ -463,7 +463,7 @@ class Strindex:
 				while line := f.readline():
 					strindex.parse_body_line(line)
 		except UnicodeDecodeError as e:
-			raise ValueError(f"Error decoding strindex file:\n{filepath}") from e
+			raise ValueError(f"Invalid strindex file:\n{filepath}") from e
 
 		if strindex.strings and strindex.strings[-1] is None:
 			del strindex[-1]

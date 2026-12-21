@@ -435,7 +435,7 @@ def gui():
 			'Please install the "PySide6" package (pip install pyside6) to use this feature.'
 		) from None
 
-	MainStrindexGUI().exec_and_exit()
+	return MainStrindexGUI().exec()
 
 
 
@@ -523,7 +523,7 @@ def get_parser() -> argparse.ArgumentParser:
 	return parser
 
 
-def main(sysargs: list[str] | None = None) -> None:
+def main(sysargs: list[str] | None = None) -> str | None:
 	try:
 		Print.quiet_mode = False
 
@@ -533,8 +533,7 @@ def main(sysargs: list[str] | None = None) -> None:
 		Print.color_mode = sys.stdout and sys.stdout.isatty()
 
 		if "help" in args.whitelist:
-			help_whitelist()
-			return
+			return help_whitelist()
 
 		if args.action is None:
 			raise ValueError("No action specified. Use -h / --help to see the available actions.")
@@ -553,7 +552,7 @@ def main(sysargs: list[str] | None = None) -> None:
 		match args.action:
 			case "create":
 				require_files_num(1)
-				create(*args.files, args.output,
+				message = create(*args.files, args.output,
 					StrindexSettings(
 						_dynamic = args.dynamic,
 						_references = args.references,
@@ -569,16 +568,16 @@ def main(sysargs: list[str] | None = None) -> None:
 				)
 			case "patch":
 				require_files_num(2)
-				patch(*args.files, args.output)
+				message = patch(*args.files, args.output)
 			case "unpatch":
 				require_files_num(1)
-				unpatch(*args.files)
+				message = unpatch(*args.files)
 			case "infer":
 				require_files_num(2)
-				infer(*args.files)
+				message = infer(*args.files)
 			case "update":
 				require_files_num(2)
-				update(
+				message = update(
 					*args.files, args.output,
 					convert_type = (
 						Strindex.Type.FIXED if args.convert_to_fixed else
@@ -587,25 +586,28 @@ def main(sysargs: list[str] | None = None) -> None:
 				)
 			case "filter":
 				require_files_num(1)
-				filter(*args.files, args.output)
+				message = filter(*args.files, args.output)
 			case "diff":
 				require_files_num(2)
-				diff(*args.files, args.output)
+				message = diff(*args.files, args.output)
 			case "merge":
 				require_files_num(2)
-				merge(*args.files, args.output)
+				message = merge(*args.files, args.output)
 			case "spellcheck":
 				require_files_num(1)
-				spellcheck(*args.files, args.output)
+				message = spellcheck(*args.files, args.output)
 			case "gui":
 				require_files_num(0)
-				gui()
+				message = gui()
+				sys.exit(message)
 	except KeyboardInterrupt:
 		Print.error("Interrupted by user.")
 	except Exception as e:
 		if "args" in locals() and args.verbose:
 			raise
 		Print.error(f"[{type(e).__name__}] {e}\nPlease use -v / --verbose to see the full traceback.")
+	else:
+		return message
 
 
 if __name__ == "__main__":

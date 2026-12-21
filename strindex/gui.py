@@ -299,12 +299,15 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
 
-	def exec_and_exit(self):
+	def exec(self):
 		self.setFocus()
 		self.show()
 		self.center_window()
 
-		sys.exit(self.app.exec())
+		return self.app.exec()
+
+	def exec_and_exit(self):
+		sys.exit(self.exec())
 
 	def set_custom_appearance(self):
 		if sys.platform == "win32":
